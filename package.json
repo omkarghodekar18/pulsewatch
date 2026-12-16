@@ -1,0 +1,68 @@
+{
+  "name": "price-alert-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multi-user financial price monitoring and Telegram alert platform (XAUUSD via XAUS, BTC/ETH via Coinbase, Next.js + Prisma)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx scripts/seed.ts",
+    "db:studio": "prisma studio",
+    "worker:all": "tsx scripts/run-worker.ts --only=all",
+    "worker:market-data": "tsx scripts/run-worker.ts --only=market-data",
+    "worker:alerts": "tsx scripts/run-worker.ts --only=alerts",
+    "worker:notifications": "tsx scripts/run-worker.ts --only=notifications",
+    "worker:expiry": "tsx scripts/run-worker.ts --only=expiry"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@hookform/resolvers": "^5.2.2",
+    "@prisma/client": "6.19.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cn": "^0.5.2",
+    "date-fns": "^4.1.0",
+    "lucide-react": "^1.93.0",
+    "next": "16.5.2",
+    "next-themes": "^0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.65.0",
+    "recharts": "^3.7.0",
+    "shadcn": "^4.24.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.3.1",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.2",
+    "prisma": "6.19.3",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.20.6",
+    "tw-animate-css": "^1.4.0",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true
+  }
+}

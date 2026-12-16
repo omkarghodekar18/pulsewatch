@@ -1,0 +1,86 @@
+/**
+ * Vitest setup — runs before each test FILE (singleFork: one process for the
+ * whole run). Points Prisma at a test database, applies the real migrations
+ * once, and re-seeds assets idempotently for every file. User rows are wiped
+ * by tests/helpers/db.cleanDatabase() between tests.
+ *
+ * NOTE: the DB file is only created once per RUN — deleting it between files
+ * would invalidate the cached PrismaClient connection in the shared process.
+ */
+
+import { execSync } from "node:child_process";
+import { rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dbFile = join(tmpdir(), "pulsewatch-test.db");
+Object.assign(process.env, {
+  NODE_ENV: "test",
+  DATABASE_URL: `file:${dbFile}`,
+  TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
+  TELEGRAM_MODE: "simulator",
+  ENABLE_SIMULATED_PRICES: "false",
+  DEV_EXPOSE_PASSWORD_RESET_TOKEN: "true",
+});
+const globalForSetup = globalThis as unknown as { __pulsewatchTestBootstrapped?: boolean };
+
+if (!globalForSetup.__pulsewatchTestBootstrapped) {
+  rmSync(dbFile, { force: true });
+  rmSync(`${dbFile}-journal`, { force: true });
+  rmSync(`${dbFile}-wal`, { force: true });
+  rmSync(`${dbFile}-shm`, { force: true });
+
+  execSync("npx prisma migrate deploy", {
+    cwd: process.cwd(),
+    stdio: "pipe",
+    env: { ...process.env },
+  });
+
+  process.on("exit", () => {
+    rmSync(dbFile, { force: true });
+    rmSync(`${dbFile}-journal`, { force: true });
+    rmSync(`${dbFile}-wal`, { force: true });
+    rmSync(`${dbFile}-shm`, { force: true });
+  });
+
+  globalForSetup.__pulsewatchTestBootstrapped = true;
+}
+
+// Import AFTER the environment is configured.
+const { prisma } = await import("@/server/lib/prisma");
+
+const ASSETS = [
+  {
+    symbol: "XAUUSD",
+    name: "Gold (Spot)",
+    baseCurrency: "XAU",
+    quoteCurrency: "USD",
+    provider: "XAUS",
+    providerSymbol: "xau",
+    sortOrder: 1,
+  },
+  {
+    symbol: "BTCUSD",
+    name: "Bitcoin",
+    baseCurrency: "BTC",
+    quoteCurrency: "USD",
+    provider: "COINBASE",
+    providerSymbol: "BTC-USD",
+    sortOrder: 2,
+  },
+  {
+    symbol: "ETHUSD",
+    name: "Ethereum",
+    baseCurrency: "ETH",
+    quoteCurrency: "USD",
+    provider: "COINBASE",
+    providerSymbol: "ETH-USD",
+    sortOrder: 3,
+  },
+];
+
+for (const asset of ASSETS) {
+  await prisma.asset.upsert({ where: { symbol: asset.symbol }, create: asset, update: {} });
+}
+
+export {};

@@ -1,0 +1,275 @@
+// Price Alert Platform — Prisma schema
+//
+// Written for SQLite (local dev / preview) and portable to PostgreSQL/Supabase:
+//  - Price columns are canonical decimal STRINGS (e.g. "3637.909912"), never floats.
+//    All price math/comparison is done with scaled BigInt in src/server/lib/decimal.ts.
+//  - Enum-like columns (status, condition, eventType...) are TEXT validated by the
+//    service layer (zod + explicit state-machine checks). When moving to Supabase
+//    PostgreSQL you may convert them to native enums/jsonb via a follow-up migration;
+//    the application layer is already strict.
+//  - See docs/SUPABASE.md for the production switch-over guide.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Users, auth sessions, password reset
+// ---------------------------------------------------------------------------
+
+model User {
+  id                           String   @id @default(cuid())
+  email                        String   @unique
+  passwordHash                 String
+  name                         String
+  themePreference              String   @default("dark") // dark | light
+  defaultRepeatIntervalSeconds Int      @default(60)
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  watchlistItems      UserWatchlist[]
+  alerts              Alert[]
+  telegramAccount     TelegramAccount?
+  telegramLinkTokens  TelegramLinkToken[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Telegram: linked accounts, one-time link tokens, update dedup, dev simulator
+// ---------------------------------------------------------------------------
+
+model TelegramAccount {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  telegramChatId   String   @unique
+  telegramUserId   String?
+  telegramUsername String?
+  isActive         Boolean  @default(true)
+  linkedAt         DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([telegramChatId])
+}
+
+model TelegramLinkToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+// Processed Telegram updates — unique constraint prevents double processing.
+model TelegramUpdateLog {
+  id          String    @id @default(cuid())
+  updateId    String    @unique
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+// Dev-only: messages exchanged through the in-app Bot Simulator
+// (used only when TELEGRAM_MODE=simulator; never in production).
+model SimulatedTelegramMessage {
+  id        String   @id @default(cuid())
+  chatId    String
+  direction String // "user" | "bot"
+  kind      String   @default("message") // message | callback | notice
+  text     String
+  payload  String? // JSON (inline keyboard, meta…)
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Assets, watchlists, market data
+// ---------------------------------------------------------------------------
+
+model Asset {
+  id             String  @id @default(cuid())
+  symbol         String  @unique // XAUUSD | BTCUSD | ETHUSD
+  name           String
+  baseCurrency   String
+  quoteCurrency  String
+  provider       String // XAUS | COINBASE | SIMULATED
+  providerSymbol String // xau | BTC-USD | ETH-USD
+  isActive       Boolean @default(true)
+  sortOrder      Int     @default(0)
+  createdAt      DateTime @default(now())
+
+  watchlistItems UserWatchlist[]
+  alerts         Alert[]
+  snapshots      PriceSnapshot[]
+  latestQuote    LatestQuote?
+}
+
+model UserWatchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  assetId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, assetId])
+  @@index([userId])
+}
+
+// One row per asset — the DB-backed "latest price" cache shared by all
+// processes (web + workers). The market-data worker upserts on every accepted
+// tick; readers treat it as read-only.
+model LatestQuote {
+  assetId           String   @id
+  price             String
+  provider          String
+  sourceLabel       String   @default("") // "" normally, "SIMULATED" for dev feed
+  providerTimestamp DateTime
+  receivedAt        DateTime
+  isStale           Boolean  @default(false)
+  health            String   @default("ok") // ok | stale | error
+  lastError         String?
+  updatedAt         DateTime  @updatedAt
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([health])
+}
+
+// Periodically persisted history (not every tick), used for detail-page charts.
+model PriceSnapshot {
+  id               String   @id @default(cuid())
+  assetId          String
+  price            String
+  provider         String
+  sourceLabel      String   @default("")
+  providerTimestamp DateTime
+  receivedAt       DateTime
+  isStale          Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Alerts, events, notification outbox
+// ---------------------------------------------------------------------------
+
+model Alert {
+  id                     String    @id @default(cuid())
+  userId                 String
+  assetId                String
+  condition              String // ABOVE | BELOW
+  targetPrice            String // canonical decimal string
+  status                 String // ACTIVE | TRIGGERED | PAUSED | STOPPED | EXPIRED
+  expiryAt               DateTime
+  repeatIntervalSeconds  Int       @default(60)
+  triggeredAt            DateTime?
+  triggerPrice           String?
+  nextNotificationAt     DateTime?
+  lastNotificationAt     DateTime?
+  deliveryAttempts       Int       @default(0) // failed delivery attempts since last success
+  pausedAt               DateTime?
+  pausedFromStatus       String? // status before pause (ACTIVE | TRIGGERED)
+  createdVia             String    @default("web") // web | telegram
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user     User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  asset    Asset                 @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  events   AlertEvent[]
+  attempts NotificationAttempt[]
+
+  @@index([status, assetId])
+  @@index([status, expiryAt])
+  @@index([status, nextNotificationAt])
+  @@index([userId, status, createdAt])
+}
+
+model AlertEvent {
+  id        String   @id @default(cuid())
+  alertId   String
+  eventType String // CREATED | TRIGGERED | PAUSED | RESUMED | STOPPED | EXPIRED | DELETED | NOTIFICATION_SENT | NOTIFICATION_FAILED | DELIVERY_RECOVERED
+  eventData String // JSON serialized
+  createdAt DateTime @default(now())
+
+  alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@index([alertId, createdAt])
+}
+
+// Durable outbox/attempt log. A notification is "sent" only when the Telegram
+// API (or simulator transport) acknowledged it; failures stay here with the
+// error and are retried with backoff.
+model NotificationAttempt {
+  id             String    @id @default(cuid())
+  alertId        String
+  kind           String // TRIGGER | REMINDER
+  status         String // SENT | FAILED
+  attemptNumber  Int
+  dueAt          DateTime
+  sentAt         DateTime?
+  error          String?
+  chatId         String?
+  createdAt      DateTime  @default(now())
+
+  alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@index([status, dueAt])
+  @@index([alertId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Worker heartbeats (DB-backed health, shown on the dashboard)
+// ---------------------------------------------------------------------------
+
+model WorkerHeartbeat {
+  id        String   @id // worker name, e.g. "market-data"
+  status    String   @default("ok") // ok | error
+  detail    String?
+  lastRunAt DateTime
+  lastOkAt  DateTime?
+  updatedAt DateTime @updatedAt
+}
