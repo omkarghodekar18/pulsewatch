@@ -48,19 +48,17 @@ const schema = z.object({
   RATE_LIMIT_MAX: int(300, 1),
   AUTH_RATE_LIMIT_MAX: int(10, 1),
 
-  // XAUS gold provider
-  XAUS_BASE_URL: z.string().url().default("https://xaus.com"),
-  XAUS_POLL_INTERVAL_MS: int(60_000, 10_000, 600_000),
-  XAUS_MAX_PRICE_AGE_SECONDS: int(180, 30, 3_600),
-
-  // Coinbase market data
-  COINBASE_WS_URL: z.string().url().default("wss://advanced-trade-ws.coinbase.com"),
-  COINBASE_PRODUCTS: z
-    .string()
-    .default("BTC-USD,ETH-USD")
-    .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean)),
-  COINBASE_MAX_TICK_AGE_SECONDS: int(300, 30, 3_600),
-  COINBASE_WS_HEARTBEAT_TIMEOUT_SECONDS: int(60, 15, 600),
+  // MT5 Gateway — the single source of truth for all live market prices.
+  // The gateway is a bridge service (e.g. a MetaTrader 5 EA / bridge) exposing
+  // broker ticks over HTTP. There is NO fallback provider: when the gateway is
+  // unreachable, prices age out and the UI shows a disconnected state.
+  MT5_GATEWAY_URL: z.string().url().default("http://localhost:8085"),
+  /** Bearer token for the gateway ("Authorization: Bearer …"). Optional. */
+  MT5_GATEWAY_TOKEN: z.string().optional(),
+  MT5_POLL_INTERVAL_MS: int(10_000, 1_000, 600_000),
+  MT5_REQUEST_TIMEOUT_MS: int(5_000, 1_000, 60_000),
+  /** Quotes older than this are flagged stale and never trigger alerts. */
+  MT5_MAX_TICK_AGE_SECONDS: int(30, 5, 3_600),
 
   // Market data storage
   SNAPSHOT_INTERVAL_MS: int(60_000, 10_000, 3_600_000),
@@ -80,20 +78,6 @@ const schema = z.object({
   TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
   TELEGRAM_API_BASE: z.string().url().default("https://api.telegram.org"),
   TELEGRAM_SEND_TIMEOUT_MS: int(10_000, 1_000, 60_000),
-
-  // Dev-only simulated market feed (never enabled in production)
-  ENABLE_SIMULATED_PRICES: boolean(false),
-  SIMULATED_BASE_PRICES: z
-    .string()
-    .default("XAUUSD=3650,BTCUSD=97000,ETHUSD=3450")
-    .transform((v) => {
-      const out: Record<string, string> = {};
-      for (const pair of v.split(",")) {
-        const [k, price] = pair.split("=").map((s) => s?.trim());
-        if (k && price) out[k] = price;
-      }
-      return out;
-    }),
 
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });

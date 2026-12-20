@@ -96,19 +96,19 @@ describe("alert triggering", () => {
     const results = await Promise.all([
       tryTriggerAlert(alert.id, {
         triggerPrice: "3199.99",
-        provider: "XAUS",
+        provider: "MT5",
         sourceLabel: "",
         providerTimestamp: new Date(),
       }),
       tryTriggerAlert(alert.id, {
         triggerPrice: "3199.99",
-        provider: "XAUS",
+        provider: "MT5",
         sourceLabel: "",
         providerTimestamp: new Date(),
       }),
       tryTriggerAlert(alert.id, {
         triggerPrice: "3199.99",
-        provider: "XAUS",
+        provider: "MT5",
         sourceLabel: "",
         providerTimestamp: new Date(),
       }),
@@ -148,7 +148,7 @@ describe("reminder scheduling and delivery", () => {
     const alert = await createActiveAlert(userId, { repeat: 60 });
     const won = await tryTriggerAlert(alert.id, {
       triggerPrice: "3199.50",
-      provider: "XAUS",
+      provider: "MT5",
       sourceLabel: "",
       providerTimestamp: new Date(),
     });
@@ -252,7 +252,7 @@ describe("reminder scheduling and delivery", () => {
     const alert = await createActiveAlert(userId);
     await tryTriggerAlert(alert.id, {
       triggerPrice: "3199.50",
-      provider: "XAUS",
+      provider: "MT5",
       sourceLabel: "",
       providerTimestamp: new Date(),
     });

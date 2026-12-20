@@ -2,7 +2,7 @@
   "name": "price-alert-platform",
   "version": "1.0.0",
   "private": true,
-  "description": "Multi-user financial price monitoring and Telegram alert platform (XAUUSD via XAUS, BTC/ETH via Coinbase, Next.js + Prisma)",
+  "description": "Multi-user financial price monitoring and Telegram alert platform (gold, forex and crypto via a single MT5 Gateway feed, Next.js + Prisma)",
   "engines": {
     "node": ">=20"
   },

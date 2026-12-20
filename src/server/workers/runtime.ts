@@ -99,7 +99,7 @@ export async function startMarketDataWorker(): Promise<MarketDataHandle> {
       detail?: string;
     }) => {
       markProviderHealth(
-        event.provider as "XAUS" | "COINBASE" | "SIMULATED",
+        event.provider as "MT5",
         event.health,
         event.detail,
       ).catch(() => undefined);
@@ -177,7 +177,6 @@ export async function startAllWorkers(): Promise<AllWorkers> {
   running.handles = [marketData, monitor, notifications, expiry];
   log.info("all workers started", {
     telegramMode: env.TELEGRAM_MODE,
-    simulatedPrices: env.ENABLE_SIMULATED_PRICES,
     providers: marketData.providers.map((p) => p.name),
   });
 

@@ -83,7 +83,7 @@ export function AssetDetailPage({ symbol }: { symbol: string }) {
 
       <PageHeader
         title={`${asset.symbol} · ${asset.name}`}
-        description={`Live ${providerLabel(asset.provider, quote?.sourceLabel)} market data${quote?.sourceLabel === "SIMULATED" ? " — simulated dev feed, not real prices" : ""}`}
+        description={`Live ${providerLabel(asset.provider)} market data — the single MT5 feed for every user`}
         action={
           <LinkButton size="sm" href={`/alerts?asset=${asset.symbol}`}>
             <Bell className="size-3.5" aria-hidden />
@@ -100,7 +100,7 @@ export function AssetDetailPage({ symbol }: { symbol: string }) {
               {quote ? (
                 <FreshnessBadge health={quote.health} isStale={quote.isStale} />
               ) : (
-                <FreshnessBadge health="error" isStale={false} />
+                <FreshnessBadge health="none" isStale={false} />
               )}
             </div>
             <div className="tnum mt-3 font-mono text-3xl font-semibold tracking-tight">
@@ -124,7 +124,7 @@ export function AssetDetailPage({ symbol }: { symbol: string }) {
               <div className="flex justify-between gap-2">
                 <span>Provider</span>
                 <span className="text-foreground">
-                  {quote ? providerLabel(quote.provider, quote.sourceLabel) : asset.provider}
+                  {quote ? providerLabel(quote.provider) : asset.provider}
                 </span>
               </div>
               <div className="flex justify-between gap-2">

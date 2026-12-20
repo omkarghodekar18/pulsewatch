@@ -71,7 +71,7 @@ export function MarketsPage() {
     <div>
       <PageHeader
         title="Markets"
-        description="Supported assets with live provider data. One global feed serves every user."
+        description="Supported instruments with live MT5 Gateway data. One global feed serves every user."
       />
 
       <div className="relative mb-5 max-w-sm">
@@ -116,7 +116,7 @@ export function MarketsPage() {
                       {quote ? (
                         <FreshnessBadge health={quote.health} isStale={quote.isStale} />
                       ) : (
-                        <FreshnessBadge health="error" isStale={false} />
+                        <FreshnessBadge health="none" isStale={false} />
                       )}
                       {asset.activeAlertCount > 0 && (
                         <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -149,7 +149,7 @@ export function MarketsPage() {
                     </div>
 
                     <div className="hidden text-right text-[11px] text-muted-foreground lg:block">
-                      <div>{quote ? providerLabel(quote.provider, quote.sourceLabel) : asset.provider}</div>
+                      <div>{quote ? providerLabel(quote.provider) : asset.provider}</div>
                       <div>{quote ? timeAgo(quote.receivedAt) : "waiting"}</div>
                     </div>
                   </div>

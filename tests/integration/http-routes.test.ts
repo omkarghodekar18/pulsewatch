@@ -188,6 +188,14 @@ describe("HTTP route contracts", () => {
     const response = await assetsRoute(jsonRequest("/api/v1/assets", "GET", undefined, cookie));
     const body = (await response.json()) as { ok: boolean; data: Array<{ symbol: string }> };
     expect(body.ok).toBe(true);
-    expect(body.data.map((asset) => asset.symbol).sort()).toEqual(["BTCUSD", "ETHUSD", "XAUUSD"]);
+    expect(body.data.map((asset) => asset.symbol).sort()).toEqual([
+      "AUDUSD",
+      "BTCUSD",
+      "ETHUSD",
+      "EURUSD",
+      "GBPUSD",
+      "USDJPY",
+      "XAUUSD",
+    ]);
   });
 });

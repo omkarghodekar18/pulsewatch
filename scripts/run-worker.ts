@@ -10,6 +10,10 @@ try {
   // .env optional when the environment is fully configured via the shell
 }
 
+// Module marker: without a top-level import/export TypeScript compiles this
+// file as a global script, colliding with other scripts' `main`.
+export {};
+
 const arg = process.argv.find((a) => a.startsWith("--only="));
 const requested = (arg?.slice("--only=".length) ?? "all")
   .split(",")

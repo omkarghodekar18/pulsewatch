@@ -10,6 +10,6 @@ export async function GET() {
   return ok({
     appName: env.APP_NAME || APP_NAME,
     telegramMode: env.TELEGRAM_MODE,
-    simulatedPrices: env.ENABLE_SIMULATED_PRICES,
+    mt5GatewayUrl: env.MT5_GATEWAY_URL,
   });
 }

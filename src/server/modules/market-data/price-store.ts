@@ -2,6 +2,8 @@ import { env } from "@/server/config/env";
 import { prisma } from "@/server/lib/prisma";
 import { logger } from "@/server/lib/logger";
 import type { RawQuote, ProviderHealth, ProviderName } from "./types";
+// ProviderName is used below to guarantee only the MT5 pipeline can write
+// provider-level health.
 
 /**
  * Price store — the DB-backed bridge between market-data workers and every
@@ -12,16 +14,12 @@ import type { RawQuote, ProviderHealth, ProviderName } from "./types";
 
 const log = logger.child({ module: "price-store" });
 
-/** Per-provider "how old may the quote be" budget. */
-export function maxAgeSecondsFor(provider: ProviderName): number {
-  switch (provider) {
-    case "XAUS":
-      return env.XAUS_MAX_PRICE_AGE_SECONDS;
-    case "COINBASE":
-      return env.COINBASE_MAX_TICK_AGE_SECONDS;
-    default:
-      return 120;
-  }
+/** Freshness budget — quotes older than this are stale, regardless of source. */
+export function maxAgeSecondsFor(provider: string): number {
+  if (provider === "MT5") return env.MT5_MAX_TICK_AGE_SECONDS;
+  // Legacy rows written by retired providers (XAUS/COINBASE) keep a
+  // conservative default so they can never masquerade as fresh.
+  return 120;
 }
 
 export interface AcceptResult {
@@ -169,7 +167,7 @@ export async function getFreshQuote(assetId: string): Promise<FreshQuote | null>
   if (!quote) return null;
   if (quote.isStale || quote.health !== "ok") return null;
 
-  const budgetMs = maxAgeSecondsFor(quote.provider as ProviderName) * 1000;
+  const budgetMs = maxAgeSecondsFor(quote.provider) * 1000;
   if (Date.now() - quote.providerTimestamp.getTime() > budgetMs) return null;
 
   return {
@@ -189,7 +187,7 @@ export async function getFreshQuotesByAsset(): Promise<Map<string, FreshQuote>> 
   const out = new Map<string, FreshQuote>();
   for (const quote of quotes) {
     if (quote.isStale || quote.health !== "ok") continue;
-    const budgetMs = maxAgeSecondsFor(quote.provider as ProviderName) * 1000;
+    const budgetMs = maxAgeSecondsFor(quote.provider) * 1000;
     if (Date.now() - quote.providerTimestamp.getTime() > budgetMs) continue;
     out.set(quote.assetId, {
       assetId: quote.assetId,

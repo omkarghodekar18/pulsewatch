@@ -11,7 +11,7 @@ const futureDate = (ms: number) => new Date(Date.now() + ms);
 function quote(overrides: Partial<RawQuote> & { symbol: string; price: string }): RawQuote {
   const now = new Date();
   return {
-    provider: "XAUS",
+    provider: "MT5",
     sourceLabel: "",
     providerTimestamp: now,
     receivedAt: now,
@@ -55,7 +55,7 @@ describe("price acceptance + freshness", () => {
   });
 
   it("marks quotes stale by age and provider flag (scenario 8)", async () => {
-    // older than the XAUS freshness budget (180s default)
+    // older than the MT5 freshness budget (30s default)
     const aged = await acceptQuote(
       quote({
         symbol: "XAUUSD",
@@ -67,7 +67,7 @@ describe("price acceptance + freshness", () => {
     expect(aged.isStale).toBe(true);
 
     const flagged = await acceptQuote(
-      quote({ symbol: "BTCUSD", price: "97000", provider: "COINBASE", isStale: true, staleReason: "data_state.status=stale" }),
+      quote({ symbol: "BTCUSD", price: "97000", provider: "MT5", isStale: true, staleReason: "gateway tick older than freshness budget" }),
     );
     expect(flagged.accepted).toBe(true);
     expect(flagged.isStale).toBe(true);
@@ -75,7 +75,7 @@ describe("price acceptance + freshness", () => {
 
   it("getFreshQuotesByAsset excludes stale, unhealthy and aged-out quotes", async () => {
     await acceptQuote(quote({ symbol: "XAUUSD", price: "3600", providerTimestamp: new Date(Date.now() - 600_000) }));
-    await acceptQuote(quote({ symbol: "BTCUSD", price: "97000", provider: "COINBASE" }));
+    await acceptQuote(quote({ symbol: "BTCUSD", price: "97000", provider: "MT5" }));
 
     const gold = await prisma.asset.findUniqueOrThrow({ where: { symbol: "XAUUSD" } });
     await prisma.latestQuote.update({
@@ -124,7 +124,7 @@ describe("price acceptance + freshness", () => {
     const gold = await prisma.asset.findUniqueOrThrow({ where: { symbol: "XAUUSD" } });
     await prisma.latestQuote.update({
       where: { assetId: gold.id },
-      data: { health: "error", lastError: "XAUS request failed: HTTP 503" },
+      data: { health: "error", lastError: "MT5 gateway request failed: HTTP 503" },
     });
 
     const duringOutage = await evaluateActiveAlerts();

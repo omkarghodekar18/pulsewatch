@@ -101,8 +101,13 @@ export function priceMessage(asset: {
   }
 
   const quote = asset.quote;
-  const label = PROVIDER_LABELS[quote.sourceLabel === "SIMULATED" ? "SIMULATED" : quote.provider] ?? quote.provider;
-  const freshness = quote.isStale || quote.health !== "ok" ? "STALE" : "FRESH";
+  const label = PROVIDER_LABELS[quote.provider] ?? quote.provider;
+  const freshness =
+    quote.health === "error"
+      ? "DISCONNECTED (last known price — not live)"
+      : quote.isStale || quote.health !== "ok"
+        ? "STALE"
+        : "FRESH";
   const lines = [
     `${asset.symbol} — ${asset.name}`,
     "",
@@ -112,7 +117,7 @@ export function priceMessage(asset: {
     lines.push(`24h change: ${quote.changePercent}%`);
   }
   lines.push(
-    `Provider: ${label}${quote.sourceLabel === "SIMULATED" ? " (simulated feed — not real prices)" : ""}`,
+    `Provider: ${label}`,
     `Updated: ${timeLabel(new Date(quote.providerTimestamp))}`,
     `Freshness: ${freshness}`,
   );

@@ -104,7 +104,7 @@ export function WatchlistPage() {
                       {quote ? (
                         <FreshnessBadge health={quote.health} isStale={quote.isStale} />
                       ) : (
-                        <FreshnessBadge health="error" isStale={false} />
+                        <FreshnessBadge health="none" isStale={false} />
                       )}
                     </div>
                     <div className="text-xs text-muted-foreground">{asset.name}</div>
@@ -125,7 +125,7 @@ export function WatchlistPage() {
                       )}
                     </div>
                     <div className="hidden text-right text-[11px] text-muted-foreground lg:block">
-                      <div>{quote ? providerLabel(quote.provider, quote.sourceLabel) : asset.provider}</div>
+                      <div>{quote ? providerLabel(quote.provider) : asset.provider}</div>
                       <div>{quote ? timeAgo(quote.receivedAt) : "waiting"}</div>
                     </div>
                   </div>

@@ -36,8 +36,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   }
 }
 
-export function providerLabel(provider: string, sourceLabel?: string): string {
-  if (sourceLabel === "SIMULATED") return "Simulated (dev)";
+export function providerLabel(provider: string): string {
   return PROVIDER_LABELS[provider] ?? provider;
 }
 

@@ -127,12 +127,12 @@ model SimulatedTelegramMessage {
 
 model Asset {
   id             String  @id @default(cuid())
-  symbol         String  @unique // XAUUSD | BTCUSD | ETHUSD
+  symbol         String  @unique // XAUUSD · EURUSD · GBPUSD · USDJPY · AUDUSD · BTCUSD · ETHUSD
   name           String
   baseCurrency   String
   quoteCurrency  String
-  provider       String // XAUS | COINBASE | SIMULATED
-  providerSymbol String // xau | BTC-USD | ETH-USD
+  provider       String // "MT5" (single source of truth); legacy rows may read XAUS/COINBASE
+  providerSymbol String // MT5-native instrument name, e.g. XAUUSD (broker suffixes allowed)
   isActive       Boolean @default(true)
   sortOrder      Int     @default(0)
   createdAt      DateTime @default(now())
@@ -163,7 +163,7 @@ model LatestQuote {
   assetId           String   @id
   price             String
   provider          String
-  sourceLabel       String   @default("") // "" normally, "SIMULATED" for dev feed
+  sourceLabel       String   @default("") // always "" for the MT5 feed
   providerTimestamp DateTime
   receivedAt        DateTime
   isStale           Boolean  @default(false)

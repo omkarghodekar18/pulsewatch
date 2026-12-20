@@ -49,7 +49,7 @@ async function triggeredAlert(userId: string, chatId = "555") {
   const alert = await activeAlert(userId);
   const won = await tryTriggerAlert(alert.id, {
     triggerPrice: "3199.50",
-    provider: "XAUS",
+    provider: "MT5",
     sourceLabel: "",
     providerTimestamp: new Date(),
   });

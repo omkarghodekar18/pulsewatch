@@ -2,9 +2,13 @@
  * Market data provider contracts. The rest of the application only ever sees
  * the `MarketDataProvider` interface and normalized `RawQuote` values — it
  * never imports a concrete provider.
+ *
+ * The MT5 Gateway is the single source of truth: `ProviderName` exists to keep
+ * quotes traceable to their source in the database (latestQuote.provider /
+ * priceSnapshot.provider), never to allow a second live feed.
  */
 
-export type ProviderName = "XAUS" | "COINBASE" | "SIMULATED";
+export type ProviderName = "MT5";
 export type ProviderHealth = "ok" | "stale" | "error";
 
 /**
@@ -16,13 +20,13 @@ export interface RawQuote {
   symbol: string;
   price: string;
   provider: ProviderName;
-  /** "" for real providers; "SIMULATED" for the dev-only mock feed. */
+  /** Always "" for the real MT5 feed. */
   sourceLabel: string;
   /** Price time as reported by the provider. */
   providerTimestamp: Date;
   /** Local receive time. */
   receivedAt: Date;
-  /** Provider-reported staleness (e.g. XAUS `stale: true` or non-fresh data_state). */
+  /** Provider-reported staleness (e.g. gateway tick older than the budget). */
   isStale: boolean;
   staleReason?: string;
 }
@@ -34,9 +38,9 @@ export interface ProviderHealthEvent {
 }
 
 export interface AssetSubscription {
-  /** Platform symbol, e.g. BTCUSD. */
+  /** Platform symbol, e.g. XAUUSD. */
   symbol: string;
-  /** Provider-native identifier, e.g. BTC-USD. */
+  /** MT5-native instrument name as served by the gateway (usually identical). */
   providerSymbol: string;
   assetId: string;
 }

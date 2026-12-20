@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { backoffDelayMs } from "@/server/modules/notifications/notifications.service";
 import { maxAgeSecondsFor } from "@/server/modules/market-data/price-store";
-import { XausProvider } from "@/server/providers/xaus/xaus.provider";
+import { Mt5Provider } from "@/server/providers/mt5/mt5.provider";
 import { env } from "@/server/config/env";
 
 describe("notification retry backoff", () => {
@@ -15,22 +15,27 @@ describe("notification retry backoff", () => {
   });
 });
 
-describe("freshness budgets per provider", () => {
-  it("uses configured budgets", () => {
-    expect(maxAgeSecondsFor("XAUS")).toBe(env.XAUS_MAX_PRICE_AGE_SECONDS);
-    expect(maxAgeSecondsFor("COINBASE")).toBe(env.COINBASE_MAX_TICK_AGE_SECONDS);
-    expect(maxAgeSecondsFor("SIMULATED")).toBe(120);
+describe("freshness budgets", () => {
+  it("uses the configured MT5 budget", () => {
+    expect(maxAgeSecondsFor("MT5")).toBe(env.MT5_MAX_TICK_AGE_SECONDS);
+  });
+
+  it("keeps a conservative default for retired-provider rows so they can never look fresh", () => {
+    expect(maxAgeSecondsFor("XAUS")).toBe(120);
+    expect(maxAgeSecondsFor("COINBASE")).toBe(120);
+    expect(maxAgeSecondsFor("unknown")).toBe(120);
   });
 });
 
 describe("provider construction", () => {
-  it("XAUS provider serves exactly one asset", () => {
-    expect(
-      () =>
-        new XausProvider([
-          { symbol: "XAUUSD", providerSymbol: "xau", assetId: "a1" },
-          { symbol: "XAUUSD", providerSymbol: "xau", assetId: "a2" },
-        ]),
-    ).toThrow(/exactly one asset/);
+  it("carries its subscriptions and is not running before start", () => {
+    const provider = new Mt5Provider([
+      { symbol: "XAUUSD", providerSymbol: "XAUUSD", assetId: "a1" },
+      { symbol: "EURUSD", providerSymbol: "EURUSD", assetId: "a2" },
+    ]);
+    expect(provider.name).toBe("MT5");
+    expect(provider.sourceLabel).toBe("");
+    expect(provider.assets).toHaveLength(2);
+    expect(provider.isRunning()).toBe(false);
   });
 });

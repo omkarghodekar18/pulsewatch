@@ -19,8 +19,12 @@ try {
   // environment may be fully configured via the shell
 }
 
-const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
+// Module marker: without a top-level import/export TypeScript compiles this
+// file as a global script, colliding with other scripts' `main`.
+export {};
+
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "";
+const SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
 const API_BASE = process.env.TELEGRAM_API_BASE ?? "https://api.telegram.org";
 const WEBHOOK_URL = process.env.LOCAL_WEBHOOK_URL ?? "http://localhost:3000/api/v1/telegram/webhook";
 const POLL_TIMEOUT_S = 25; // long-poll window, must stay below the fetch timeout
@@ -115,7 +119,6 @@ async function main(): Promise<void> {
   console.log(`[telegram-poll] bot @${meBody.result?.username} (${meBody.result?.id}) — polling ${API_BASE}, forwarding to ${WEBHOOK_URL}`);
 
   let backoff = 1_000;
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     try {
       const pause = await pollOnce();

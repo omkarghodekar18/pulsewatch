@@ -18,13 +18,11 @@ the defaults below. Secrets never live in the repository.
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Sliding-window size for the in-memory limiter |
 | `RATE_LIMIT_MAX` | `300` | General per-IP request budget per window |
 | `AUTH_RATE_LIMIT_MAX` | `10` | Per-IP budget for login/register/reset |
-| `XAUS_BASE_URL` | `https://xaus.com` | XAU/USD indicative spot provider |
-| `XAUS_POLL_INTERVAL_MS` | `60000` | Gold refresh cadence (respects provider caching) |
-| `XAUS_MAX_PRICE_AGE_SECONDS` | `180` | Older gold quotes are stale → never trigger alerts |
-| `COINBASE_WS_URL` | `wss://advanced-trade-ws.coinbase.com` | Coinbase Advanced Trade public market data |
-| `COINBASE_PRODUCTS` | `BTC-USD,ETH-USD` | Subscribed product ids |
-| `COINBASE_MAX_TICK_AGE_SECONDS` | `300` | Crypto freshness budget |
-| `COINBASE_WS_HEARTBEAT_TIMEOUT_SECONDS` | `60` | Idle watchdog → reconnect |
+| `MT5_GATEWAY_URL` | `http://localhost:8085` | **MT5 Gateway base URL** — the single source of truth for all live prices (gold, forex, crypto). No fallback provider exists |
+| `MT5_GATEWAY_TOKEN` | — | Optional Bearer token sent as `Authorization: Bearer …` to the gateway |
+| `MT5_POLL_INTERVAL_MS` | `10000` | How often the gateway `/quotes` endpoint is polled |
+| `MT5_REQUEST_TIMEOUT_MS` | `5000` | Per-request abort timeout |
+| `MT5_MAX_TICK_AGE_SECONDS` | `30` | Older ticks are flagged stale → never trigger alerts, shown as not-live |
 | `SNAPSHOT_INTERVAL_MS` | `60000` | How often latest prices are persisted as history rows |
 | `EMBEDDED_WORKERS` | `true` | `false` when workers run as separate PM2 processes |
 | `ALERT_MONITOR_INTERVAL_MS` | `10000` | Alert evaluation cadence |
@@ -36,5 +34,3 @@ the defaults below. Secrets never live in the repository.
 | `TELEGRAM_WEBHOOK_SECRET` | — | `setWebhook` secret; verified via `X-Telegram-Bot-Api-Secret-Token` |
 | `TELEGRAM_API_BASE` | `https://api.telegram.org` | Bot API base URL |
 | `TELEGRAM_SEND_TIMEOUT_MS` | `10000` | Per-call send timeout |
-| `ENABLE_SIMULATED_PRICES` | `false` | **Dev only.** Clearly-labeled simulated feed for offline development |
-| `SIMULATED_BASE_PRICES` | `XAUUSD=3650,BTCUSD=97000,ETHUSD=3450` | Simulated walk anchors |

@@ -215,9 +215,9 @@ export function Overview() {
 
             {providerDown.length > 0 && (
               <p className="rounded-lg bg-warning/10 px-3 py-2 text-[12px] text-warning">
-                Some market data is currently unavailable. Alerts are never evaluated
-                against stale prices — processing resumes automatically when fresh data
-                returns.
+                The MT5 Gateway feed is currently unavailable. Prices are not
+                being updated and alerts are paused until the feed returns — no
+                alert is ever evaluated against a stale price.
               </p>
             )}
           </CardContent>

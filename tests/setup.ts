@@ -19,7 +19,6 @@ Object.assign(process.env, {
   DATABASE_URL: `file:${dbFile}`,
   TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
   TELEGRAM_MODE: "simulator",
-  ENABLE_SIMULATED_PRICES: "false",
   DEV_EXPOSE_PASSWORD_RESET_TOKEN: "true",
 });
 const globalForSetup = globalThis as unknown as { __pulsewatchTestBootstrapped?: boolean };
@@ -49,33 +48,70 @@ if (!globalForSetup.__pulsewatchTestBootstrapped) {
 // Import AFTER the environment is configured.
 const { prisma } = await import("@/server/lib/prisma");
 
+// Mirrors scripts/seed.ts: every instrument is served by the MT5 Gateway.
 const ASSETS = [
   {
     symbol: "XAUUSD",
     name: "Gold (Spot)",
     baseCurrency: "XAU",
     quoteCurrency: "USD",
-    provider: "XAUS",
-    providerSymbol: "xau",
+    provider: "MT5",
+    providerSymbol: "XAUUSD",
     sortOrder: 1,
+  },
+  {
+    symbol: "EURUSD",
+    name: "Euro / US Dollar",
+    baseCurrency: "EUR",
+    quoteCurrency: "USD",
+    provider: "MT5",
+    providerSymbol: "EURUSD",
+    sortOrder: 2,
+  },
+  {
+    symbol: "GBPUSD",
+    name: "British Pound / US Dollar",
+    baseCurrency: "GBP",
+    quoteCurrency: "USD",
+    provider: "MT5",
+    providerSymbol: "GBPUSD",
+    sortOrder: 3,
+  },
+  {
+    symbol: "USDJPY",
+    name: "US Dollar / Japanese Yen",
+    baseCurrency: "USD",
+    quoteCurrency: "JPY",
+    provider: "MT5",
+    providerSymbol: "USDJPY",
+    sortOrder: 4,
+  },
+  {
+    symbol: "AUDUSD",
+    name: "Australian Dollar / US Dollar",
+    baseCurrency: "AUD",
+    quoteCurrency: "USD",
+    provider: "MT5",
+    providerSymbol: "AUDUSD",
+    sortOrder: 5,
   },
   {
     symbol: "BTCUSD",
     name: "Bitcoin",
     baseCurrency: "BTC",
     quoteCurrency: "USD",
-    provider: "COINBASE",
-    providerSymbol: "BTC-USD",
-    sortOrder: 2,
+    provider: "MT5",
+    providerSymbol: "BTCUSD",
+    sortOrder: 6,
   },
   {
     symbol: "ETHUSD",
     name: "Ethereum",
     baseCurrency: "ETH",
     quoteCurrency: "USD",
-    provider: "COINBASE",
-    providerSymbol: "ETH-USD",
-    sortOrder: 3,
+    provider: "MT5",
+    providerSymbol: "ETHUSD",
+    sortOrder: 7,
   },
 ];
 

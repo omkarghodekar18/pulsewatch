@@ -1,6 +1,9 @@
 /**
  * Node preload — force IPv4 resolution for hosts with unreachable AAAA records.
  *
+ * eslint note: this file is a CommonJS preload by design (`node --require`),
+ * so `require()` here is intentional.
+ *
  * Loaded via NODE_OPTIONS="--require <this file>" so it runs before any core
  * module (net/tls/undici) snapshots dns.lookup. In the dev sandbox
  * api.telegram.org publishes an IPv6 address that times out while its IPv4
@@ -9,6 +12,8 @@
  * normal resolution. Configurable: FORCE_IPV4_HOSTS=hostA,hostB (defaults to
  * api.telegram.org).
  */
+
+/* eslint-disable @typescript-eslint/no-require-imports */
 
 "use strict";
 

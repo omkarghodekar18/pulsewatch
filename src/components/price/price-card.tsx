@@ -35,7 +35,7 @@ export function PriceCard({
             {quote ? (
               <FreshnessBadge health={quote.health} isStale={quote.isStale} />
             ) : (
-              <FreshnessBadge health="error" isStale={false} />
+              <FreshnessBadge health="none" isStale={false} />
             )}
           </div>
 
@@ -63,7 +63,7 @@ export function PriceCard({
 
           <div className="mt-auto pt-4 text-[11px] text-muted-foreground">
             <div className="flex items-center justify-between gap-2">
-              <span>{quote ? providerLabel(quote.provider, quote.sourceLabel) : asset.provider}</span>
+              <span>{quote ? providerLabel(quote.provider) : asset.provider}</span>
               <span>{quote ? `updated ${timeAgo(quote.receivedAt)}` : "waiting for data"}</span>
             </div>
             {footer}

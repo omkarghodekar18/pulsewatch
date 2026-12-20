@@ -7,6 +7,10 @@ export const APP_TAGLINE = "Price alerts that actually reach you";
 
 export const ASSET_SYMBOLS = {
   XAUUSD: "XAUUSD",
+  EURUSD: "EURUSD",
+  GBPUSD: "GBPUSD",
+  USDJPY: "USDJPY",
+  AUDUSD: "AUDUSD",
   BTCUSD: "BTCUSD",
   ETHUSD: "ETHUSD",
 } as const;
@@ -63,6 +67,19 @@ export const ASSET_ALIASES: Record<string, string> = {
   gold: "XAUUSD",
   xau: "XAUUSD",
   xauusd: "XAUUSD",
+  euro: "EURUSD",
+  eur: "EURUSD",
+  eurusd: "EURUSD",
+  pound: "GBPUSD",
+  gbp: "GBPUSD",
+  gbpusd: "GBPUSD",
+  cable: "GBPUSD",
+  yen: "USDJPY",
+  jpy: "USDJPY",
+  usdjpy: "USDJPY",
+  aussie: "AUDUSD",
+  aud: "AUDUSD",
+  audusd: "AUDUSD",
   bitcoin: "BTCUSD",
   btc: "BTCUSD",
   btcusd: "BTCUSD",
@@ -72,9 +89,7 @@ export const ASSET_ALIASES: Record<string, string> = {
 };
 
 export const PROVIDER_LABELS: Record<string, string> = {
-  XAUS: "XAUS",
-  COINBASE: "Coinbase",
-  SIMULATED: "Simulated (dev)",
+  MT5: "MT5 Gateway",
 };
 
 export const API_PREFIX = "/api/v1";

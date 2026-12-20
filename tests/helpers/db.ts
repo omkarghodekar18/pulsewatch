@@ -51,7 +51,7 @@ export async function seedQuote(
     create: {
       assetId: asset.id,
       price,
-      provider: options.provider ?? "XAUS",
+      provider: options.provider ?? "MT5",
       sourceLabel: "",
       providerTimestamp,
       receivedAt: now,
@@ -60,7 +60,7 @@ export async function seedQuote(
     },
     update: {
       price,
-      provider: options.provider ?? "XAUS",
+      provider: options.provider ?? "MT5",
       providerTimestamp,
       receivedAt: now,
       isStale: false,

@@ -3,8 +3,11 @@
 Production-ready price monitoring with mandatory-expiry alerts, repeated Telegram
 reminders and a premium dark Next.js dashboard.
 
-- **Gold (XAUUSD)** — indicative spot via the [XAUS](https://xaus.com/api) keyless API (~60s refresh)
-- **Bitcoin (BTCUSD) / Ethereum (ETHUSD)** — Coinbase Advanced Trade public WebSocket (real-time ticker)
+- **Gold (XAUUSD)** — live broker feed via the **MT5 Gateway**
+- **Forex majors (EURUSD / GBPUSD / USDJPY / AUDUSD)** and **BTCUSD / ETHUSD** — same MT5 Gateway, one feed for everything
+- **MT5 Gateway is the single source of truth** — no fallback provider, no
+  hardcoded prices; when the gateway is down every UI explicitly shows a
+  *Disconnected* state and alerts pause until the feed returns
 - **Telegram as a first-class interface** — create, pause, stop and receive
   repeated notifications from the bot; the same backend services power the web
   dashboard and every bot command
@@ -47,9 +50,10 @@ Key decisions:
   (`src/server/lib/decimal.ts`) — JavaScript floats never make a financial
   decision.
 - **Provider isolation.** Everything market-facing depends only on the
-  `MarketDataProvider` interface. `XausProvider` and `CoinbaseProvider` are
-  swappable, and a clearly-labeled `SimulatedProvider` exists for offline
-  development (`ENABLE_SIMULATED_PRICES=true`, never in production).
+  `MarketDataProvider` interface; the single implementation is the
+  `Mt5Provider` (HTTP polling of an MT5 Gateway bridge). There is no second
+  live feed and no fallback — a disconnected gateway degrades visibly
+  (Disconnected badges, paused alert evaluation), never silently.
 - **Concurrency without infrastructure.** Triggering and notification claiming
   use conditional `UPDATE`s (`updateMany` with status guards) — the database row
   itself decides the winner, so multiple worker instances can never double-fire.
@@ -71,14 +75,14 @@ src/server/
   lib/                       # prisma, logger, errors, crypto, decimal, http, rate-limit
   modules/                   # auth, users, assets, watchlist, alerts,
                              # market-data, notifications, dashboard, telegram
-  providers/xaus|coinbase|simulated/
+  providers/mt5/             # the single MT5 Gateway client
   workers/                   # market-data, alert-monitor, notification, expiry
 src/app/api/v1/…             # thin REST adapters (versioned)
 src/app/(auth)/…             # login/register/reset
 src/app/(dashboard)/…        # overview, markets, watchlist, alerts, settings, bot
 src/features/…               # page-level feature components
 src/components/…             # shadcn/ui primitives + app components
-tests/unit/                  # decimal math, parser, XAUS payload, backoff
+tests/unit/                  # decimal math, parser, MT5 payload, backoff
 tests/integration/           # the 11 critical scenarios, against a real DB
 deploy/                      # PM2 ecosystem file + nginx reference config
 ```
@@ -102,11 +106,14 @@ Requirements: Node 20+, npm.
 
 ```bash
 npm install
-cp .env.example .env            # adjust DATABASE_URL (SQLite is fine locally)
+cp .env.example .env            # adjust DATABASE_URL + MT5_GATEWAY_URL
 npx prisma migrate dev          # apply migrations
-npm run db:seed                 # seed XAUUSD/BTCUSD/ETHUSD
+npm run db:seed                 # seed XAUUSD/forex/BTCUSD/ETHUSD (all MT5)
 npm run dev                     # http://localhost:3000 (workers embedded)
 ```
+
+Without a running MT5 Gateway the app starts normally and every instrument
+shows a **Disconnected / No data** state — no prices are invented.
 
 Verification suite:
 
@@ -259,7 +266,8 @@ product spec calls critical:
   (`DEV_EXPOSE_PASSWORD_RESET_TOKEN=true`) so the flow is completable locally.
 - In-memory rate limiting is per API instance (fine for one EC2 behind Nginx;
   move to the database/Redis when running multiple API instances).
-- The XAUS price is an indicative spot reference, not a broker-executable quote;
-  the provider interface is ready for a broker feed.
-- Adding a new asset = one seed row (`provider` + `providerSymbol`) and, for a
-  new provider, one `MarketDataProvider` implementation.
+- The MT5 Gateway must be reachable from the app server; prices flow only
+  while it is up. The gateway `bid` is the canonical price (MetaTrader
+  convention) — ask is received but not persisted.
+- Adding a new instrument = one seed row (`provider: "MT5"` +
+  `providerSymbol` matching the gateway's instrument name).
